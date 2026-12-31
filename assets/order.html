@@ -1,0 +1,189 @@
+<style>
+#playOrder{margin-top:1.6cqw;font-weight:700;color:#18584a;border-bottom:1px solid #b5b891;line-height:1.7;font-size:clamp(15px,2cqw,22px);min-height:36px}
+#playOrder:after{content:'  ›';color:#ad5816}
+#front:has(#playOrder) .copy{top:11%;width:46%}
+#front:has(#playOrder) h1{font-size:5.8cqw!important;letter-spacing:.02em;line-height:1.35}
+#front:has(#playOrder) .start{margin-top:2cqw}
+#scene.sorting{background:#edf1dd}
+#scene.sorting>.art{visibility:hidden}
+#orderBoard{position:absolute;inset:0;background:linear-gradient(140deg,#ecf3dc,#fff0c5);display:grid;gap:1.7cqw;padding:2.3cqw;user-select:none;-webkit-user-select:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+#orderBoard.wide{grid-template-columns:repeat(3,minmax(0,1fr))}
+#orderBoard.three{grid-template-rows:minmax(0,1fr)}
+#orderBoard.three .sortCard{max-height:36cqw;align-self:center;height:100%}
+.sortCard{position:relative;border:clamp(3px,.48cqw,6px) solid white;border-radius:clamp(12px,2cqw,22px);background:white;box-shadow:0 3px 0 #d9cdad,0 6px 12px #5b442013;overflow:hidden;cursor:grab;touch-action:none;isolation:isolate;-webkit-touch-callout:none}
+.sortCard .tile{position:absolute;inset:0;overflow:hidden;pointer-events:none;container-type:size}
+.sortCard img{position:absolute;left:var(--x);top:var(--y);width:201%;height:201%;pointer-events:none}
+.sortCard img.quad{left:50%;top:50%;width:max(201cqw,357.34cqh);height:max(113.07cqw,201cqh);transform:translate(var(--qx),var(--qy))}
+.sortCard b{position:absolute;left:1.2cqw;top:1.2cqw;display:grid;place-items:center;background:#185c50;color:#fffdf0;box-shadow:0 1px 4px #16332844;border:2px solid #fffef5;border-radius:50%;width:clamp(26px,4.45cqw,43px);aspect-ratio:1;font:700 clamp(16px,2.6cqw,25px)/1 Georgia}
+.sortCard[aria-pressed=true],.sortCard.over{border-color:#ffce58;box-shadow:0 0 0 2px #a75813}
+.sortCard[aria-pressed=true] b,.sortCard.over b{background:#a74813}
+.sortCard.moving{opacity:.42}
+.sortGhost{position:fixed;z-index:40;pointer-events:none;opacity:.94;transform:rotate(-3deg) scale(.84);box-shadow:0 10px 32px #20332155}
+.sortGhost b{display:none}
+#reader.ordering #study{min-height:0;gap:6px;padding:0}
+#reader.ordering #study em{font-size:clamp(12px,1.6cqw,17px)}
+#reader.ordering #study .narrative{font-size:clamp(16px,2.5cqw,26px);line-height:1.55}
+#reader.ordering #orderHint{font-size:clamp(14px,1.95cqw,19px);color:#765526;line-height:1.45}
+#reader.ordering #bar{margin-top:clamp(10px,1.6cqw,16px);gap:clamp(5px,1.25cqw,14px)}
+#reader.ordering #paper{padding-top:clamp(12px,1.7cqw,20px)}
+#reader.ordering #orderCheck{background:#ffce63;color:#5b360a;border-color:#f9bf45;box-shadow:0 2px 0 #bf8226}
+#reader.reviewing #study em{background:#156354}
+#reader.reviewing #study .narrative{display:none}
+#reader.reviewing #orderHint{color:#175d4e;font-size:clamp(22px,3.6cqw,36px);font-weight:bold}
+@media(max-width:680px),(max-aspect-ratio:4/5){
+ #front:has(#playOrder) .copy{top:48%;width:100%}
+ #front:has(#playOrder) h1{font-size:10.5cqw!important}
+ #front:has(#playOrder) .start{margin-top:5cqw}
+ #playOrder{font-size:4.4cqw;margin-top:3.5cqw}
+ #scene.sorting{aspect-ratio:1.38}
+ #orderBoard{gap:2.4cqw;padding:3cqw}
+ #orderBoard.wide{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+ #scene.sorting.many{aspect-ratio:.97}
+ #orderBoard.three{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ #orderBoard.three .sortCard:last-child,#orderBoard.five .sortCard:last-child{grid-column:span 2;justify-self:center;width:49%}
+ #reader.ordering #bar button{padding-inline:2.6cqw;min-height:44px;font-size:clamp(13px,4cqw,17px)}
+ #reader.ordering #study .narrative{font-size:clamp(17px,5cqw,22px)}
+ #reader.ordering #study{gap:10px}
+ #reader.ordering #orderHint{font-size:clamp(14px,4cqw,18px)}
+ #reader.ordering #bar{margin-top:16px;gap:2cqw}
+}
+@media(max-height:650px) and (min-aspect-ratio:13/10){
+ #reader.ordering #bar button{font-size:13px;padding:6px 10px;min-height:36px}
+ #reader.ordering #paper{padding:8px}
+ #reader.ordering #study .narrative{font-size:16px}
+ #reader.ordering #orderHint{font-size:13px}
+ #front:has(#playOrder) .copy{top:7%}
+ #playOrder{margin-top:1cqw}
+}
+</style>
+<script>
+function mountOrder(page){
+ const items=page.order,N=items.length,reader=el('reader'),actions=el('pageActions');
+ const board=document.createElement('div'),hint=document.createElement('div'),tag=el('study').querySelector('em');
+ let order=items.map((_,i)=>i),pick=-1,drag=null,timer,frame=-1,frozen=false;
+ const initial='拖到另一张图上，或依次点两张图交换位置。';
+ reader.classList.add('ordering');board.id='orderBoard';
+ board.className=N===3?'three wide':N>4?'wide'+(N===5?' five':''):'';
+ board.setAttribute('role','group');board.setAttribute('aria-label',page.alt);
+ hint.id='orderHint';hint.setAttribute('role','status');el('study').append(hint);
+ scene.append(board);
+ const cards=items.map((item,i)=>{
+  const card=document.createElement('button');card.type='button';card.className='sortCard';
+  card.innerHTML='<span class="tile"></span><b>'+(i+1)+'</b>';
+  card.onclick=()=>{if(frame<0)select(i)};
+  board.append(card);return card
+ });
+ function draw(){
+  cards.forEach((card,i)=>{
+   const item=items[order[i]],img=imageFor(item.art).cloneNode(false);
+   const quad=item.art[1];
+   img.className=quad?'quad':'';
+   if(quad){
+    img.style.setProperty('--qx',quad%2?'-25%':'-75%');
+    img.style.setProperty('--qy',quad<3?'-25%':'-75%')
+   }
+   img.draggable=false;img.alt='';img.setAttribute('aria-hidden','true');
+   card.firstElementChild.replaceChildren(img);
+   card.setAttribute('aria-label','第'+(i+1)+'格，'+item.label);
+   card.setAttribute('aria-pressed',i===pick)
+  })
+ }
+ function swap(a,b){
+  cancel();sync();[order[a],order[b]]=[order[b],order[a]];pick=-1;draw();
+  hint.textContent='再看一眼，按顺序排好了吗？';
+ }
+ function select(i){
+  cancel();sync();
+  if(pick>=0&&pick!==i)return swap(pick,i);
+  pick=pick===i?-1:i;draw();
+  hint.textContent=pick<0?initial:'选中了第 '+(pick+1)+' 格，再点一张图交换位置。'
+ }
+ function reset(){
+  cancel();clearTimeout(timer);frame=-1;frozen=false;pick=-1;
+  reader.classList.remove('reviewing');scene.classList.add('sorting');scene.classList.toggle('many',N>4);
+  board.hidden=false;tag.textContent='互动环节 · 排一排';
+  const old=order.join();
+  for(let i=0;i<15;i++){
+   for(let j=N-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[order[j],order[k]]=[order[k],order[j]]}
+   if(order.join()!==old&&order.some((x,j)=>x!==j))break
+  }
+  if(order.join()===old||order.every((x,j)=>x===j))order=items.map((_,i)=>(i+1)%N);
+  if(order.join()===old)order.push(order.shift());
+  hint.textContent=initial;draw();sync();
+  actions.innerHTML=btn('againOrder','打乱')+btn('orderCheck','排好了',true);
+  el('againOrder').onclick=reset;
+  el('orderCheck').onclick=check;
+ }
+ function check(){
+  cancel();sync();pick=-1;draw();
+  const i=order.findIndex((v,n)=>v!==n);
+  if(i>=0){
+   hint.textContent=(i?'前面排对啦！':'')+(items[i].hint||'再看看第 '+(i+1)+' 格，哪张图应该放在这里？');
+   return
+  }
+  review(0)
+ }
+ function review(n){
+  clearTimeout(timer);frame=n;frozen=false;
+  board.hidden=true;scene.classList.remove('sorting','many');reader.classList.add('reviewing');
+  tag.textContent='互动环节 · 排对啦！';
+  if(n===0)artNow=null;
+  picture(items[n].art,items[n].label);hint.textContent=items[n].label;
+  actions.innerHTML=btn('againOrder','重新排')+btn('watchOrder',n<N-1?'暂停回放':'再看一遍',true)+(at===last?btn('orderHome','回封面'):'');
+  el('againOrder').onclick=reset;
+  if(el('orderHome'))el('orderHome').onclick=goHome;
+  el('watchOrder').onclick=()=>{
+   if(frame===N-1){review(0);return}
+   frozen=!frozen;clearTimeout(timer);
+   el('watchOrder').textContent=frozen?'继续回放':'暂停回放';
+   if(!frozen)timer=setTimeout(()=>review(frame+1),1600)
+  };
+  if(n<N-1)timer=setTimeout(()=>review(n+1),1700);
+  else if(at<last)timer=setTimeout(()=>{if(reader.classList.contains('reviewing')&&!frozen)study('story',at+1)},1700);
+  sync()
+ }
+ function target(e){return cards.findIndex(card=>{const r=card.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom})}
+ function clean(){
+  drag?.ghost?.remove();drag=null;
+  cards.forEach(card=>card.classList.remove('moving','over'))
+ }
+ board.onpointerdown=e=>{
+  if(drag||!e.isPrimary||e.button!==0)return;
+  const i=target(e);if(i<0)return;
+  drag={i,id:e.pointerId,x:e.clientX,y:e.clientY};
+  cards[i].setPointerCapture(e.pointerId)
+ };
+ board.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(!drag.ghost){
+   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+   cancel();sync();const c=cards[drag.i],r=c.getBoundingClientRect();
+   const ghost=drag.ghost=c.cloneNode(true);
+   ghost.classList.add('sortGhost');ghost.setAttribute('aria-hidden','true');ghost.tabIndex=-1;
+   ghost.style.width=r.width+'px';ghost.style.height=r.height+'px';
+   document.body.append(ghost);c.classList.add('moving')
+  }
+  const g=drag.ghost,j=target(e);
+  g.style.left=(e.clientX-g.offsetWidth/2)+'px';g.style.top=(e.clientY-g.offsetHeight/2)+'px';
+  cards.forEach((card,i)=>card.classList.toggle('over',i===j&&j!==drag.i))
+ };
+ board.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const i=drag.i,j=target(e),dragged=!!drag.ghost;
+  clean();
+  if(dragged){
+   const consume=evt=>{evt.stopImmediatePropagation();evt.preventDefault()};
+   board.addEventListener('click',consume,{capture:true,once:true});
+   setTimeout(()=>board.removeEventListener('click',consume,true),0);
+   if(j!==i&&j>=0)swap(i,j)
+  }
+ };
+ board.onpointercancel=board.onlostpointercapture=e=>{if(drag?.id===e.pointerId)clean()};
+ reset();
+ return {get reviewing(){return frame>=0},dispose(){
+  clearTimeout(timer);clean();board.remove();hint.remove();
+  reader.classList.remove('ordering','reviewing');scene.classList.remove('sorting','many');
+  actions.replaceChildren()
+ }}
+}
+</script>

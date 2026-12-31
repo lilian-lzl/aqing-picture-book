@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>晓晓朗读 · 录制准备</title><style>body{font:23px/1.8 'Microsoft Yahei';background:#fffced;color:#224f43;text-align:center;margin:7vh auto;width:min(850px,94%)}button{border-radius:30px;background:#215348;color:white;font:inherit;padding:6px 25px;margin:15px;cursor:pointer}button:disabled{opacity:.4}p{font:36px/1.6 KaiTi}pre{font-size:16px}</style><h2>@@TITLE@@</h2><div id="nameV">正在检查晓晓</div><button disabled id="start">开始朗读</button><button id="end">停止</button><div id="status" role="status">仅朗读，不会自行录音</div><p id="txt"></p><pre id="report"></pre>
+<script>
+const items=@@LINES@@,lines=items.map(x=>x.text),el=k=>document.getElementById(k),s=window.speechSynthesis;
+if(!s)el('nameV').textContent='请用联网的桌面 Edge 打开';
+let v,run=false,now,index=0,base,timeout;
+function list(){if(run)return;v=s.getVoices().find(x=>/Microsoft/i.test(x.name)&&/Xiaoxiao|晓晓/i.test(x.name)&&!/Dragon|Xiaoxiao2|Dialect|Multilingual|多语言|方言/i.test(x.name));el('start').disabled=!v;el('nameV').textContent=v?v.name:'未检测到晓晓';}
+if(s){s.onvoiceschanged=list;list()}
+function finish(text){run=false;el('status').textContent=text;clearTimeout(timeout);el('start').disabled=false}
+function stamp(){return ((performance.now()-base)/1000).toFixed(2)}
+function next(){
+ if(!run)return;
+ const u=now=new SpeechSynthesisUtterance(lines[index]);u.lang='zh-CN';u.voice=v;u.rate=items[index].rate;u.pitch=1;
+ el('txt').textContent=lines[index];el('status').textContent='朗读中 '+(index+1)+' / '+lines.length+' · '+items[index].name;
+ u.onstart=()=>{if(!run||u!==now)return;el('report').textContent+='第'+(index+1)+'段 '+stamp()+' '};
+ u.onend=()=>{if(!run||u!==now)return;el('report').textContent+=stamp()+' 秒\n';if(++index===lines.length)finish('本批已读完');else timeout=setTimeout(next,1950)};
+ u.onerror=e=>{if(run&&u===now)finish('出错 '+e.error)};s.speak(u)
+}
+el('start').onclick=()=>{if(!v||run)return;el('report').textContent='';index=0;run=true;el('start').disabled=true;base=performance.now();next()}
+el('end').onclick=()=>{finish('停止');s?.cancel()}
+</script></html>
