@@ -4,7 +4,7 @@
 
 ## 在线体验
 
-- **我的书架（在线体验地址）**：[https://aqing-picture-books.app.workbuddy.host/我的书架.html](https://aqing-picture-books.app.workbuddy.host/%E6%88%91%E7%9A%84%E4%B9%A6%E6%9E%B6.html)
+- **在线体验（自动打开书架）**：[https://aqing-picture-books.app.workbuddy.host/?sharecode=GLA2VJZ7PT](https://aqing-picture-books.app.workbuddy.host/?sharecode=GLA2VJZ7PT)
 
 ## 能做什么
 
