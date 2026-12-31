@@ -222,6 +222,17 @@ def commit(folder, changes, originals):
     return bool(done)
 
 
+def stub_html(target):
+    """Sibling redirect page: WorkBuddy's preview resolves links to the shelf folder only."""
+    page = ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
+            '<title>正在打开绘本…</title><style>body{margin:0;min-height:100vh;'
+            'display:grid;place-items:center;font:16px/1.6 system-ui,sans-serif;'
+            'color:#7a6b55;background:#f9eed8}p{margin:0}</style></head>'
+            '<body><p>正在打开绘本…</p><script>location.replace('
+            + json.dumps(target, ensure_ascii=False) + ');</script></body></html>\n')
+    return page.encode('utf-8')
+
+
 def publish(source, html, data, shelf=None):
     folder = locate(source, shelf)
     lock = folder / '.aqing-updating'
@@ -242,6 +253,8 @@ def publish(source, html, data, shelf=None):
                     require(file.is_file(),f'原书架缺少 {file.name}')
         book, cover = folder / row['path'], folder / row['img']
         changes = {book:html, cover:art, folder/INDEX:index, folder/PAGE:page}
+        for r in rows:
+            changes[folder / Path(r['path']).name] = stub_html(r['path'])
         originals = {f:f.read_bytes() if f.exists() else None for f in changes}
         originals.update({folder/INDEX:index,folder/PAGE:page})
         if rows != json.loads(index.decode('utf-8-sig')):
